@@ -102,6 +102,10 @@ class OpenVINOWorkerV1(WorkerBase):
             if input_name.startswith("value_cache."):
                 self.value_cache_config.append(input_port.get_partial_shape())
 
+    def update_max_model_len(self, max_model_len: int) -> None:
+        """Sync the auto-fitted context length before initializing the KV cache."""
+        self.model_config.max_model_len = max_model_len
+
     def initialize_cache(self, num_gpu_blocks: int,
                          num_cpu_blocks: int) -> None:
         """Initialize the KV cache. Swappable CPU memory is only
