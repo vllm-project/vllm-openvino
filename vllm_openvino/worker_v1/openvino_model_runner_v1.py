@@ -210,8 +210,13 @@ class OpenVINOModelRunnerV1:
             last_token_position = num_scheduled_tokens + request.num_computed_tokens
             # Materialize this step's scheduled suffix, crossing from prompt
             # tokens into generated tokens when necessary.
-            tokens = [] if request.num_computed_tokens >= len(request.prompt_token_ids) else request.prompt_token_ids[request.num_computed_tokens:last_token_position]
-            tokens += request.output_token_ids[request.num_computed_tokens - len(request.prompt_token_ids): last_token_position - len(request.prompt_token_ids)]
+            # A resumed request recomputes both; the output offsets are clamped
+            # because a negative one would count from the end of the list.
+            num_prompt_tokens = len(request.prompt_token_ids)
+            tokens = request.prompt_token_ids[request.num_computed_tokens:last_token_position]
+            tokens += request.output_token_ids[
+                max(0, request.num_computed_tokens - num_prompt_tokens):
+                max(0, last_token_position - num_prompt_tokens)]
             seq_len = len(tokens) + request.num_computed_tokens
             seq_lens.append(seq_len)
             query_len = len(tokens)
